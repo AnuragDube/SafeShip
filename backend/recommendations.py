@@ -1,5 +1,6 @@
 """Retrieve curated passages and constrain Groq output to the supplied evidence."""
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -97,12 +98,15 @@ async def generate(
     if not api_key or not rule_ids:
         return {}
     try:
-        async with httpx.AsyncClient(
-            timeout=7,
-            follow_redirects=False,
-            trust_env=False,
-            transport=transport,
-        ) as client:
+        async with (
+            asyncio.timeout(8),
+            httpx.AsyncClient(
+                timeout=7,
+                follow_redirects=False,
+                trust_env=False,
+                transport=transport,
+            ) as client,
+        ):
             response = await client.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
@@ -141,7 +145,15 @@ async def generate(
                 accepted[item.rule_id] = item
             seen.add(item.rule_id)
         return accepted
-    except (httpx.HTTPError, ValidationError, ValueError, KeyError, IndexError, TypeError):
+    except (
+        TimeoutError,
+        httpx.HTTPError,
+        ValidationError,
+        ValueError,
+        KeyError,
+        IndexError,
+        TypeError,
+    ):
         return {}
 
 

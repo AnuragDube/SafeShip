@@ -26,6 +26,7 @@ class Rule:
     title: str
     evidence: str
     remediation: str
+    explanation: str
     guidance: str
 
 
@@ -36,6 +37,7 @@ RULES = {
         "Credential-like literal",
         "A non-placeholder string is assigned to a credential-like name. Value redacted.",
         "Review the assignment, rotate any exposed credential, and read it from the environment.",
+        "A real credential can remain accessible to anyone who has a copy of the Git history.",
         "secrets",
     ),
     "SEC002": Rule(
@@ -44,6 +46,7 @@ RULES = {
         "Debug mode enabled",
         "A DEBUG assignment or debug keyword explicitly uses True.",
         "Disable debug mode by default and validate environment-specific settings.",
+        "If the production process uses this setting, debug behavior can expose internal diagnostics.",
         "api",
     ),
     "QLT001": Rule(
@@ -52,6 +55,7 @@ RULES = {
         "Large function",
         "A function spans more than 50 source lines.",
         "Extract cohesive responsibilities and cover the existing behavior with tests.",
+        "A long function can be harder to review and test in isolation.",
         "python",
     ),
     "QLT002": Rule(
@@ -60,6 +64,7 @@ RULES = {
         "Source does not parse",
         "The scanner could not parse this Python file.",
         "Check the file syntax and declare the project’s supported Python version.",
+        "The file’s syntax may be invalid or require a newer Python version than the scanner uses.",
         "python",
     ),
     "TST001": Rule(
@@ -68,6 +73,7 @@ RULES = {
         "No conventional test path",
         "The repository index contains no conventional Python test path.",
         "Add automated tests and run them in CI.",
+        "The scan found no tests in conventional locations to review for regression coverage.",
         "testing",
     ),
     "DPL001": Rule(
@@ -76,6 +82,7 @@ RULES = {
         "No recognized deployment file",
         "The repository root has no recognized deployment file.",
         "Add a versioned runtime definition with a clear start command.",
+        "Without a recognizable runtime definition, readers have fewer clues about how to reproduce a release.",
         "docker",
     ),
     "DPL002": Rule(
@@ -84,6 +91,7 @@ RULES = {
         "No GitHub Actions workflow",
         "The repository index has no YAML workflow in .github/workflows/.",
         "Run tests and a build on pull requests.",
+        "The scan found no GitHub Actions definition for repeatable checks on this platform.",
         "ci",
     ),
     "DOC001": Rule(
@@ -92,6 +100,7 @@ RULES = {
         "No root README",
         "The repository index has no root README.",
         "Document setup, configuration, tests, and deployment.",
+        "Readers may need to infer how to set up and verify the repository.",
         "docs",
     ),
     "DEP001": Rule(
@@ -100,6 +109,7 @@ RULES = {
         "No recognized dependency manifest",
         "The index has no recognized Python dependency manifest.",
         "Declare direct dependencies and commit a reproducible resolution.",
+        "A manifest makes it possible to review direct dependencies and reproduce installation.",
         "dependencies",
     ),
     "DEP002": Rule(
@@ -108,6 +118,7 @@ RULES = {
         "Unbounded requirements entry",
         "A requirements entry lists a package without any version constraint.",
         "Record supported versions and use a lockfile for deployment.",
+        "Installations can resolve to different versions as packages release updates.",
         "dependencies",
     ),
     "REL001": Rule(
@@ -116,6 +127,7 @@ RULES = {
         "Exception handler silently passes",
         "An exception handler’s only statement is pass.",
         "Handle expected exceptions explicitly and record actionable failure context.",
+        "Ignoring an exception can hide a failed operation from callers and logs.",
         "logging",
     ),
 }
@@ -148,7 +160,7 @@ def finding(rule_id: str, path: str = ".", line: int | None = None) -> Finding:
         path,
         line,
         rule.evidence,
-        rule.title + " merits review at the indicated scope.",
+        rule.explanation,
         rule.remediation,
     )
 

@@ -18,4 +18,6 @@ Added a curated, cited knowledge base, fitted latent-semantic retrieval with a l
 
 Retrieval and mocked Groq checks passed all six tests.
 
-Next phase: integrate the reports API and React dashboard.
+## Phase 4
+
+Added the FastAPI audit and sample-report endpoints, bounded SQLite storage, request limits, and the React dashboard. The production frontend build passed. The browser workflow covered the sample, location-based evidence, severity filtering, roadmap links, improved sample, invalid input, and a live GitHub audit. At a 375 CSS pixel content width both the landing page and the report fit without horizontal overflow.
