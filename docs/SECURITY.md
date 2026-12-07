@@ -1,0 +1,7 @@
+# Security model
+
+GitHub repository URLs are restricted to HTTPS root URLs on github.com. GitHub reads use fixed api.github.com endpoints and verified blob identifiers. Redirects and environment-configured proxies are disabled. The scanner holds selected files in memory and parses Python syntax without importing or executing repository code.
+
+The tree response limit is 8 MiB. Audits inspect up to 32 regular UTF-8 files, at most 96 KiB each and 768 KiB total, within a 25-second GitHub deadline. Vendored directories, nonregular blobs, and unsafe paths are omitted. A GitHub-truncated index suppresses path absence rules. The audit can have incomplete coverage even with a complete path index.
+
+Evidence comes from fixed rule text plus a file location. Credential-like values, source excerpts, and parser error text are omitted. Inference receives trusted catalog descriptions and curated passages. It has no tools. Stored reports contain derived findings and metadata. Keep GitHub and Groq credentials on the server.
