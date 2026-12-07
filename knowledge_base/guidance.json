@@ -1,0 +1,102 @@
+[
+  {
+    "id": "secrets",
+    "title": "Secret management",
+    "keywords": "secret credentials passwords token API key literal hardcoded configuration environment redaction rotation",
+    "why": "A committed credential can stay accessible through Git history and cached copies.",
+    "how": "Remove the literal, rotate any exposed credential, and supply its replacement through the deployment secret store.",
+    "learn": "Learn secret rotation and the difference between source configuration and deployment credentials.",
+    "verify": "Check that the service starts with the secret injected and fails clearly when it is missing.",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+  },
+  {
+    "id": "api",
+    "title": "API security",
+    "keywords": "debug true enabled development server verbose details exceptions settings API production",
+    "why": "Debug mode can disclose diagnostic details to users and expose development-only behavior.",
+    "how": "Make production configuration disable debug mode by default and expose sanitized API errors.",
+    "learn": "Learn environment-specific configuration, error boundaries, and API security.",
+    "verify": "Deploy in production mode and verify a deliberate application error returns a generic response.",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html"
+  },
+  {
+    "id": "python",
+    "title": "Python engineering",
+    "keywords": "quality maintainability large function parse syntax long source refactor responsibilities parser readability",
+    "why": "Complex functions and syntax failures make changes harder to review and can prevent modules from loading.",
+    "how": "Fix parser errors first, then extract focused logic with testable inputs and outputs.",
+    "learn": "Learn cohesion, type annotations, and how to set the supported Python version.",
+    "verify": "Run the project’s linter and confirm behavior with focused tests.",
+    "url": "https://docs.python.org/3/library/ast.html"
+  },
+  {
+    "id": "testing",
+    "title": "Automated testing",
+    "keywords": "test path tests automated pytest test coverage assertions regression fixture unit integration",
+    "why": "Without repeatable checks, regressions may first appear when a change reaches users.",
+    "how": "Add tests for a successful request, invalid input, and a dependency failure.",
+    "learn": "Learn fixtures, assertions, and integration testing.",
+    "verify": "Run the test command from a clean checkout and verify that the tests are collected.",
+    "url": "https://docs.pytest.org/en/stable/getting-started.html"
+  },
+  {
+    "id": "docker",
+    "title": "Container and deployment configuration",
+    "keywords": "deployment file docker runtime image container deploy startup build health",
+    "why": "Unspecified runtime setup makes releases harder to reproduce across machines.",
+    "how": "Describe the runtime, install locked dependencies, define a start command, and expose a health endpoint.",
+    "learn": "Learn image layers, non-root containers, and platform health checks.",
+    "verify": "Build the image and send a request to the running container’s health endpoint.",
+    "url": "https://docs.docker.com/build/building/best-practices/"
+  },
+  {
+    "id": "ci",
+    "title": "Continuous integration",
+    "keywords": "GitHub Actions workflow continuous integration YAML pipeline pull request CI automated build",
+    "why": "Manual checks can miss failures when contributors use different environments.",
+    "how": "Create a workflow that installs locked dependencies and runs lint, tests, and the build on pull requests.",
+    "learn": "Learn workflow events, job permissions, and required checks.",
+    "verify": "Open a pull request and confirm that a failing check is visible.",
+    "url": "https://docs.github.com/actions"
+  },
+  {
+    "id": "docs",
+    "title": "Project documentation",
+    "keywords": "documentation README onboarding setup install usage instructions configuration reproducible",
+    "why": "Contributors can lose time inferring commands, environment variables, and project assumptions.",
+    "how": "Document local setup, required configuration, test commands, and deployment steps in the root README.",
+    "learn": "Learn to write a setup guide that can be followed from a clean checkout.",
+    "verify": "Have someone follow the README and record any undocumented step.",
+    "url": "https://docs.github.com/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes"
+  },
+  {
+    "id": "dependencies",
+    "title": "Dependency management",
+    "keywords": "dependencies manifest lock requirements unbounded version package constraints reproducible install",
+    "why": "An unconstrained dependency can resolve to different versions on different builds.",
+    "how": "Declare direct dependencies, resolve them into a lockfile, and use the locked install in CI.",
+    "learn": "Learn version specifiers and the difference between a manifest and a lockfile.",
+    "verify": "Run two clean locked installs and compare the resolved dependency sets.",
+    "url": "https://packaging.python.org/en/latest/specifications/version-specifiers/"
+  },
+  {
+    "id": "logging",
+    "title": "Logging and error handling",
+    "keywords": "exception handler silently passes swallowed failure logging pass errors reliability observability",
+    "why": "Silently ignored exceptions can hide failed operations and remove debugging context.",
+    "how": "Catch specific expected exceptions, record safe context, and handle or propagate the failure explicitly.",
+    "learn": "Learn exception boundaries, structured logging, and redaction.",
+    "verify": "Simulate an expected failure and check the application response and log entry.",
+    "url": "https://docs.python.org/3/howto/logging.html"
+  },
+  {
+    "id": "settings",
+    "title": "Deployment settings",
+    "keywords": "environment variables runtime configuration fail fast defaults production deployment settings",
+    "why": "Unvalidated settings can cause delayed failures after startup.",
+    "how": "Validate required settings at startup and document reasonable defaults for local development.",
+    "learn": "Learn twelve-factor configuration and typed settings.",
+    "verify": "Start with and without a required setting and check the resulting health status.",
+    "url": "https://12factor.net/config"
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "flawed": {
+    "expected": [
+      "SEC001",
+      "SEC002",
+      "QLT001",
+      "REL001",
+      "DEP002",
+      "TST001",
+      "DPL001",
+      "DPL002",
+      "DOC001"
+    ],
+    "files": {
+      "app.py": "\"\"\"Demo file for the SafeShip evaluation corpus.\"\"\"\n\napi_key = \"synthetic-credential-example\"\nDEBUG = True\n\ndef render_status(fetch_status):\n    result = \"unknown\"\n    try:\n        result = fetch_status()\n    except OSError:\n        pass\n    marker_0 = 0\n    marker_1 = 1\n    marker_2 = 2\n    marker_3 = 3\n    marker_4 = 4\n    marker_5 = 5\n    marker_6 = 6\n    marker_7 = 7\n    marker_8 = 8\n    marker_9 = 9\n    marker_10 = 10\n    marker_11 = 11\n    marker_12 = 12\n    marker_13 = 13\n    marker_14 = 14\n    marker_15 = 15\n    marker_16 = 16\n    marker_17 = 17\n    marker_18 = 18\n    marker_19 = 19\n    marker_20 = 20\n    marker_21 = 21\n    marker_22 = 22\n    marker_23 = 23\n    marker_24 = 24\n    marker_25 = 25\n    marker_26 = 26\n    marker_27 = 27\n    marker_28 = 28\n    marker_29 = 29\n    marker_30 = 30\n    marker_31 = 31\n    marker_32 = 32\n    marker_33 = 33\n    marker_34 = 34\n    marker_35 = 35\n    marker_36 = 36\n    marker_37 = 37\n    marker_38 = 38\n    marker_39 = 39\n    marker_40 = 40\n    marker_41 = 41\n    marker_42 = 42\n    marker_43 = 43\n    marker_44 = 44\n    marker_45 = 45\n    marker_46 = 46\n    marker_47 = 47\n    marker_48 = 48\n    marker_49 = 49\n    marker_50 = 50\n    marker_51 = 51\n    return result\n",
+      "requirements.txt": "httpx\n"
+    }
+  },
+  "improved": {
+    "expected": [],
+    "files": {
+      "app.py": "\"\"\"Demo status handling.\"\"\"\nimport logging\nimport os\n\n\ndef load_api_key():\n    return os.environ['DEMO_API_KEY']\n\n\ndef render_status(fetch_status):\n    try:\n        return fetch_status()\n    except OSError:\n        logging.warning('Status provider unavailable')\n        return 'unknown'\n",
+      "tests/test_status.py": "def test_example():\n    assert True\n",
+      "README.md": "# Status demo\n\nSet DEMO_API_KEY in the deployment environment and run pytest.\n",
+      "requirements.txt": "httpx==0.28.1\n",
+      "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\n",
+      ".github/workflows/checks.yml": "name: Checks\non: [push]\njobs: {}\n"
+    }
+  }
+}
