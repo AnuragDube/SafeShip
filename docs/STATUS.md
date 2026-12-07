@@ -29,3 +29,7 @@ Added the FastAPI audit and sample-report endpoints, bounded SQLite storage, req
 ## Phase 6
 
 Added a non-root Docker image, GitHub Actions checks, and a Railway service definition with a readiness route. The verified local run used the production frontend build and FastAPI. The container build and smoke test are configured for GitHub-hosted CI. Public deployment requires a connected hosting project.
+
+## Phase 7
+
+Completed the README, two-minute demo script, architecture diagram, and engineering reflection draft. The README identifies optional credentials and explains how to reproduce evaluation results.
