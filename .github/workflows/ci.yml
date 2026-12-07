@@ -35,6 +35,7 @@ jobs:
         run: |
           docker run -d --name safeship-ci -p 127.0.0.1:8000:8000 safeship:ci
           trap 'docker logs safeship-ci; docker rm -f safeship-ci' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8000/api/health
+          curl --retry 20 --retry-all-errors --retry-delay 2 --retry-max-time 45 --max-time 3 -fsS \
+            http://127.0.0.1:8000/api/health
           curl -fsS http://127.0.0.1:8000/ | grep 'SafeShip'
           curl -fsS http://127.0.0.1:8000/api/demo/flawed | python -c 'import json, sys; assert json.load(sys.stdin)["score"]["overall"] == 74'
