@@ -18,12 +18,24 @@ SHA = "a" * 40
         "https://github.com/a/b/issues",
         "https://github.com/a/%2e%2e",
         "https://github.com/a/..",
+        "https://github.com/a/...git",
+        "https://github.com/a/.git",
+        "https://github.com/a/b.git.git",
+        "https://github.com/a/b.git/issues",
         "https://github.com:443/a/b",
     ],
 )
 def test_url_allowlist(url):
     with pytest.raises(AuditError, match="Enter a repository URL"):
         parse_url(url)
+
+
+@pytest.mark.parametrize("suffix", ["", "/", ".git", ".git/"])
+def test_repository_page_and_clone_urls_resolve_to_same_repository(suffix):
+    assert parse_url(f"https://github.com/AnuragDube/JobImpact-AI{suffix}") == (
+        "AnuragDube",
+        "JobImpact-AI",
+    )
 
 
 def test_pinned_and_bounded_ingestion():
