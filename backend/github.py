@@ -19,7 +19,7 @@ SCAN_SECONDS = 25
 SHA = re.compile(r"[0-9a-f]{40}")
 REPO_URL = re.compile(
     r"https://github\.com/([a-zA-Z0-9][a-zA-Z0-9-]{0,38})/"
-    r"([a-zA-Z0-9_.-]{1,100})/?"
+    r"([a-zA-Z0-9_.-]{1,100}?)(?:\.git)?/?"
 )
 EXCLUDED = {".venv", "venv", "vendor", "node_modules", "site-packages", "__pycache__"}
 MANIFESTS = {
