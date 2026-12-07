@@ -25,3 +25,7 @@ Added the FastAPI audit and sample-report endpoints, bounded SQLite storage, req
 ## Phase 5
 
 19 automated tests passed. Paired fixtures scored 74 and 100. Retrieval returned the expected first topic for all 11 rule queries. All nine deterministic recommendations matched their citations. A live GitHub smoke test read all 10 eligible files and verified persistence. The model integration was exercised with mocked HTTP responses.
+
+## Phase 6
+
+Added a non-root Docker image, GitHub Actions checks, and a Railway service definition with a readiness route. The verified local run used the production frontend build and FastAPI. The container build and smoke test are configured for GitHub-hosted CI. Public deployment requires a connected hosting project.
