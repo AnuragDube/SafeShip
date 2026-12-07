@@ -10,4 +10,12 @@ Added a fixed-destination GitHub client, commit-pinned snapshots, source and con
 
 The first engine check covered URL validation, fixed-host retrieval, blob limits, redaction, and GitHub error classification.
 
-Next phase: build retrieval and recommendations.
+Engine verification passed all 11 tests on Python 3.12.
+
+## Phase 3
+
+Added a curated, cited knowledge base, fitted latent-semantic retrieval with a lexical signal, and optional extractive Groq recommendations. The server validates each answer against the cited passage and falls back per rule when validation fails.
+
+Retrieval and mocked Groq checks passed all six tests.
+
+Next phase: integrate the reports API and React dashboard.
