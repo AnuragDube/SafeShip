@@ -75,7 +75,7 @@ def test_audit_of_java_repository_uses_index_without_reading_non_python_blobs(
     definition = demo_snapshot("java-improved")
     tree = [
         {"path": path, "type": "blob", "mode": "100644", "sha": sha, "size": 12}
-        for path in definition.indexed_paths
+        for path in (*definition.indexed_paths, ".devcontainer/Dockerfile")
     ]
     root = "/repos/student/java-project"
     responses = {
@@ -104,6 +104,7 @@ def test_audit_of_java_repository_uses_index_without_reading_non_python_blobs(
     assert report["coverage"]["repository_evidence"]["dependencies"]["paths"] == ["pom.xml"]
     assert report["coverage"]["repository_evidence"]["testing"]["count"] == 1
     assert report["coverage"]["repository_evidence"]["ci"]["paths"] == [".gitlab-ci.yml"]
+    assert report["coverage"]["repository_evidence"]["deployment"]["paths"] == ["Dockerfile"]
     assert report["score"]["categories"]["quality"]["score"] is None
     assert report["score"]["categories"]["reliability"]["score"] is None
     assert report["score"]["overall"] == 100

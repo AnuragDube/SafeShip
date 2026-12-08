@@ -179,7 +179,9 @@ def classify_path(path: str) -> tuple[str | None, tuple[str, ...]]:
         or suffix in {".csproj", ".fsproj", ".vbproj", ".cabal", ".gemspec"}
     ):
         evidence.append("dependencies")
-    if name in DEPLOYMENT or name.startswith(("dockerfile.", "containerfile.")):
+    if (
+        name in DEPLOYMENT or name.startswith(("dockerfile.", "containerfile."))
+    ) and ".devcontainer" not in path.lower().split("/"):
         evidence.append("deployment")
     lower_path = path.lower()
     if lower_path in CI_FILES or (

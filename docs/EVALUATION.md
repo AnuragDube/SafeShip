@@ -27,4 +27,4 @@ The current harness includes both Python and Java fixture pairs. On Python 3.12,
 
 The Python fixtures scored 74 and 100 across seven assessed categories. The Java fixtures scored 83 and 100 across five assessed categories. Java build, test, CI, and deployment evidence comes from the repository index. The Java scores exclude code quality and error handling because the scanner did not analyze Java source.
 
-A local run against live GitHub snapshots returned a repository-level report for Spring Petclinic with 65 recognized paths and Maven and Gradle files. Express returned 149 recognized paths and a package manifest. JobImpact-AI retained all seven assessed categories and a score of 91. The three runs verify the audit paths, while fixture labels provide the measured rule correctness.
+A local run against live GitHub snapshots returned a repository-level report for Spring Petclinic with 64 recognized paths and Maven and Gradle files. Express returned 149 recognized paths and a package manifest. JobImpact-AI retained all seven assessed categories and a score of 91. The three runs verify the audit paths, while fixture labels provide the measured rule correctness.
