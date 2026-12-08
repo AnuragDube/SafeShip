@@ -39,3 +39,9 @@ Completed the README, two-minute demo script, architecture diagram, and engineer
 ## Repository cleanup
 
 Consolidated deployment and scoring notes into the README. Removed the unused hosting configuration and standalone submission drafts from the current tree. All 27 local tests passed, and relative Markdown links resolved.
+
+## Repository-level checks across languages
+
+Removed the Python prerequisite. The report shows recognized repository evidence and separates it from Python content checks. Scoring version 2 excludes unassessed categories. The dashboard exposes languages, path evidence, and scan coverage.
+
+All 29 tests passed and the frontend built. Python fixtures scored 74 and 100, and Java fixtures scored 83 and 100. Local audits against live GitHub returned reports for Spring Petclinic, Express, and JobImpact-AI.

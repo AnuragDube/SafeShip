@@ -7,4 +7,4 @@
 5. Evaluate paired fixtures and exercise failure handling.
 6. Build deployment artifacts, verify the application, and prepare the demo.
 
-Future work includes lockfile graph analysis, broader Python framework coverage, multi-repository comparison, and a larger independently labeled evaluation set.
+Repository-level checks now cover multiple ecosystems. Future work includes source analyzers for additional languages, lockfile graph analysis, multi-repository comparison, and a larger independently labeled evaluation set.

@@ -115,6 +115,9 @@ summary::-webkit-details-marker { display: none; }
 .coverage summary { display: flex; align-items: center; padding: 15px 18px; gap: 9px; font-weight: 670; font-size: .9rem; }
 .coverage summary span { color: var(--muted); margin-left: auto; font-size: .79rem; font-weight: 500; }
 .coverage p { padding: 0 18px; font-size: .85rem; color: var(--muted); line-height: 1.5; }
+.repository-evidence { display: grid; gap: 10px; margin: 0 18px 15px; font-size: .84rem; }
+.repository-evidence dt { font-weight: 680; }
+.repository-evidence dd { margin: 3px 0 0; color: var(--muted); overflow-wrap: anywhere; }
 details[open] summary > svg:last-child { transform: rotate(180deg); }
 .report-tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); margin: 25px 0 13px; }
 .report-tabs button, .filters button { display: flex; align-items: center; gap: 7px; background: transparent; border: 0; color: var(--muted); font-weight: 660; font-size: .87rem; }

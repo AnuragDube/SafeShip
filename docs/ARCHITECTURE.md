@@ -15,4 +15,4 @@ flowchart LR
     REPORT --> UI
 ```
 
-Commit and blob identifiers pin a scan to a snapshot. The ingestion service keeps bounded files in memory. Rules emit structured evidence and the scoring engine consumes only findings and coverage. The recommendation service receives trusted rule descriptions and guidance, then the report joins the results locally.
+Commit and blob identifiers pin a scan to a snapshot. The Git tree supplies repository-level evidence across languages. The ingestion service fetches bounded blobs for Python source and requirements checks and keeps them in memory. The scoring engine consumes findings and assessed categories. The recommendation service receives trusted rule descriptions and guidance, then the report joins the results locally.

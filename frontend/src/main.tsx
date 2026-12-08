@@ -19,9 +19,10 @@ type Recommendation = {
 type Report = {
   id: string; example: boolean;
   repository: { name: string; branch: string; commit: string; stars: number };
-  coverage: { eligible_files: number; scanned_files: number; skipped_files: number;
-    python_files: number; parsed_python_files: number; tree_complete: boolean };
-  score: { overall: number; version: number; categories: Record<string, { score: number; weight: number }> };
+  coverage: { recognized_paths: number; eligible_files: number; scanned_files: number; skipped_files: number;
+    python_files: number; parsed_python_files: number; tree_complete: boolean; languages: string[];
+    repository_evidence: Record<string, { count: number; paths: string[] }> };
+  score: { overall: number | null; version: number; categories: Record<string, { score: number | null; weight: number }> };
   finding_count: number; findings: Finding[]; roadmap: Recommendation[];
 }
 type AuditState = { kind: 'idle' } | { kind: 'loading' } |
@@ -34,6 +35,10 @@ const names: Record<string, string> = {
 }
 const categories = Object.keys(names)
 const severities: Severity[] = ['high', 'medium', 'low']
+const evidenceLabels: Record<string, string> = {
+  documentation: 'README', testing: 'Tests', dependencies: 'Build and dependency files',
+  deployment: 'Deployment files', ci: 'CI configurations', environment: 'Environment files',
+}
 
 async function getReport(url: string, options?: RequestInit): Promise<Report> {
   const response = await fetch(url, options)
@@ -42,15 +47,15 @@ async function getReport(url: string, options?: RequestInit): Promise<Report> {
   return data
 }
 
-function ScoreRing({ score }: { score: number }) {
+function ScoreRing({ score }: { score: number | null }) {
   return (
-    <div className="score-ring" aria-label={'Readiness score ' + score + ' out of 100'}>
+    <div className="score-ring" aria-label={score === null ? 'No readiness score' : 'Readiness score ' + score + ' out of 100'}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle className="track" cx="60" cy="60" r="51" />
-        <circle className="progress" cx="60" cy="60" r="51" pathLength="100"
-          strokeDasharray={score + ' 100'} transform="rotate(-90 60 60)" />
+        {score !== null && <circle className="progress" cx="60" cy="60" r="51" pathLength="100"
+          strokeDasharray={score + ' 100'} transform="rotate(-90 60 60)" />}
       </svg>
-      <div><strong>{score}</strong><span>/ 100</span></div>
+      <div><strong>{score ?? '–'}</strong><span>{score === null ? 'Unscored' : '/ 100'}</span></div>
     </div>
   )
 }
@@ -127,7 +132,7 @@ function App() {
               <div className="hero-copy">
                 <p className="eyebrow"><ScanLine size={16} /> Production readiness auditor</p>
                 <h1 id="hero-title">From localhost<br />to <em>production.</em></h1>
-                <p className="lede">Audit a public Python repository. See the evidence behind each finding and get a prioritized roadmap for what to fix.</p>
+                <p className="lede">Audit a public GitHub repository. See the evidence behind each finding and get a prioritized roadmap for what to fix.</p>
                 <form onSubmit={submit} className="audit-form">
                   <label htmlFor="repository">GitHub repository URL</label>
                   <div className="input-row">
@@ -146,7 +151,7 @@ function App() {
                 {state.kind === 'error' && (
                   <div className="feedback error" role="alert"><CircleAlert size={17} />{state.message}</div>
                 )}
-                <div className="hero-meta"><ShieldCheck size={16} /> Read-only analysis <span aria-hidden="true">·</span> Public Python repositories</div>
+                <div className="hero-meta"><ShieldCheck size={16} /> Read-only analysis <span aria-hidden="true">·</span> Public GitHub repositories</div>
               </div>
               <aside className="preview" aria-labelledby="preview-title">
                 <div className="preview-top"><div><p className="preview-label"><FileCode2 size={15} /> Sample audit</p>
@@ -191,6 +196,7 @@ function ReportView({ report, target, onReset, onExample }: {
   const [section, setSection] = useState<'findings' | 'roadmap'>('findings')
   const visible = filter === 'all' ? report.findings : report.findings.filter(item => item.severity === filter)
   const coverage = report.coverage
+  const assessedCount = categories.filter(category => report.score.categories[category].score !== null).length
   const improved = report.repository.name.endsWith('improved')
   return (
     <section className="report" ref={target} tabIndex={-1} aria-labelledby="report-title">
@@ -206,29 +212,42 @@ function ReportView({ report, target, onReset, onExample }: {
           <span><GitBranch size={15} /> {report.repository.branch}</span>
           {report.repository.commit && <code title={report.repository.commit}>{report.repository.commit.slice(0, 10)}</code>}
           {!report.example && <span><Star size={15} /> {report.repository.stars.toLocaleString()}</span>}
+          {coverage.languages.length > 0 && <span><Braces size={15} /> {coverage.languages.join(', ')}</span>}
         </div>
       </div>
       <div className="overview">
         <div className="report-score"><ScoreRing score={report.score.overall} />
-          <div><h2>Readiness score</h2><p>Rule-based, weighted assessment of observed evidence.</p></div></div>
+          <div><h2>Readiness score</h2><p>{assessedCount} of {categories.length} categories assessed.</p></div></div>
         <div className="breakdown"><h2>Category breakdown</h2><div className="category-grid">
           {categories.map(category => {
             const item = report.score.categories[category]
-            return <div className="category" key={category}><div><span>{names[category]}</span><strong>{item.score}</strong></div>
-              <progress value={item.score} max={100} aria-label={names[category]} />
-              <small>{item.weight}% weight</small></div>
+            return <div className="category" key={category}><div><span>{names[category]}</span><strong>{item.score ?? '–'}</strong></div>
+              {item.score === null
+                ? <small>Not assessed</small>
+                : <><progress value={item.score} max={100} aria-label={names[category]} />
+                    <small>Base weight {item.weight}</small></>}</div>
           })}
         </div></div>
       </div>
       <details className="coverage">
         <summary><ScanLine size={18} /> Scan coverage
-          <span>{coverage.scanned_files} / {coverage.eligible_files} eligible files</span><ChevronDown size={17} /></summary>
-        <p>Parsed {coverage.parsed_python_files} of {coverage.python_files} selected Python files. {coverage.skipped_files} eligible files were skipped.
-          {' '}{coverage.tree_complete ? 'GitHub returned a complete index.' : 'GitHub truncated the index. Repository-wide absence checks were skipped.'}</p>
-        <p>Each audit reads up to 32 selected files (96 KiB per file). Scores reflect the observed snapshot. Runtime behavior, dependency advisories, and deployment health are outside this scan.</p>
+          <span>{coverage.recognized_paths} recognized paths</span><ChevronDown size={17} /></summary>
+        <p>{coverage.tree_complete ? 'GitHub returned a complete index.' : 'GitHub truncated the index. Repository-wide absence checks were skipped.'}
+          {' '}Repository-level checks identify file conventions by path. Languages are inferred from file extensions.</p>
+        {coverage.eligible_files > 0 &&
+          <p>Read {coverage.scanned_files} of {coverage.eligible_files} candidate content files and parsed {coverage.parsed_python_files} of {coverage.python_files} selected Python files. Content checks cover Python source and requirements files.</p>}
+        {coverage.eligible_files === 0 && <p>This audit used repository paths. Source analysis is available for Python.</p>}
+        <dl className="repository-evidence">
+          {Object.entries(evidenceLabels).map(([kind, label]) => {
+            const item = coverage.repository_evidence[kind]
+            return item.count > 0 && <div key={kind}><dt>{label} ({item.count})</dt>
+              {item.paths.map(path => <dd key={path}><code>{path}</code></dd>)}</div>
+          })}
+        </dl>
+        <p>Each audit reads up to 32 content files (96 KiB per file). Runtime behavior, dependency advisories, and deployment health are outside this scan.</p>
         {report.finding_count > report.findings.length &&
           <p>Showing {report.findings.length} of {report.finding_count} findings. The score and roadmap include all observed findings.</p>}
-        <p>Starting at 100 per category, each distinct rule and file deducts 36 points for high severity, 20 for medium, and 9 for low. Categories floor at zero and combine using the weights shown above.</p>
+        <p>Each assessed category starts at 100. Each distinct rule and file deducts 36 points for high severity, 20 for medium, and 9 for low. The overall score uses only assessed categories.</p>
       </details>
       <div className="report-tabs" aria-label="Report sections">
         <button onClick={() => setSection('findings')} aria-pressed={section === 'findings'}><ListChecks size={17} /> Findings <span>{report.findings.length}</span></button>

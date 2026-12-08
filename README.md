@@ -2,7 +2,7 @@
 
 **From localhost to production.**
 
-SafeShip is a production readiness auditor for students building with Python. Paste a public GitHub repository URL to see observable engineering gaps, the evidence behind each deduction, and a prioritized learning roadmap. Built for the ATRISI ML/AI internship builder challenge.
+SafeShip helps students audit production readiness for public GitHub repositories. Paste a repository URL to see observable engineering gaps, the evidence behind each deduction, and a prioritized learning roadmap. Built for the ATRISI ML/AI internship builder challenge.
 
 [Try SafeShip on Render](https://safeship.onrender.com/). Choose **Explore sample report** or audit [JobImpact-AI](https://github.com/AnuragDube/JobImpact-AI). A first visit after inactivity may take about a minute. [Render Free limits](https://render.com/docs/free)
 
@@ -24,7 +24,7 @@ Configuration is optional. Copy `.env.example` to `.env` for local overrides. `G
 ## How it works
 
 1. FastAPI validates the root GitHub URL and fetches an eligible, bounded snapshot from the GitHub REST API.
-2. Python AST and file checks assess security, quality, testing, deployment, documentation, dependency practices, and error handling. Findings carry rule IDs, source locations, and redacted observations.
+2. Repository-level checks assess test paths, CI, build and dependency files, deployment definitions, documentation, and tracked environment files across languages. Python projects also receive source-level checks for hardcoded credentials, debug settings, maintainability, and exception handling. Findings carry rule IDs, locations, and redacted observations.
 3. Deterministic scoring applies severity deductions per distinct rule and file, combines weighted categories, and reports the limits of the scan.
 4. A scikit-learn index fits TF-IDF and a low-dimensional latent semantic representation over curated guidance. It retrieves passages from trusted rule descriptions. Groq selects cited text for up to five prioritized rules. The server verifies each selection against the retrieved passage and uses a deterministic fallback for the rest.
 5. The React and TypeScript dashboard displays scores, findings, and recommendations. SQLite stores recent derived reports.
@@ -33,7 +33,7 @@ The project uses FastAPI, HTTPX, Pydantic, scikit-learn, React, Vite, TypeScript
 
 ### Readiness scoring
 
-Every category starts at 100. High severity findings deduct 36 points for potential exposure. Medium findings deduct 20 for engineering gaps with meaningful impact. Low findings deduct 9 for narrower maintainability or reproducibility issues. Each rule deducts at most once per file, and each repository-wide rule deducts once. Category scores floor at zero.
+Every assessed category starts at 100. High severity findings deduct 36 points for potential exposure. Medium findings deduct 20 for engineering gaps with meaningful impact. Low findings deduct 9 for narrower maintainability or reproducibility issues. Each rule deducts at most once per file, and each repository-wide rule deducts once. Category scores floor at zero.
 
 | Category | Weight |
 | --- | ---: |
@@ -45,11 +45,11 @@ Every category starts at 100. High severity findings deduct 36 points for potent
 | Dependencies | 11% |
 | Error handling | 8% |
 
-The weighted mean rounds to the nearest integer, with half points rounded up. The report shows up to 200 evidence rows and scores all observations. Truncated GitHub indexes suppress repository-wide absence checks. Compare results with similar scan coverage.
+The overall score uses only assessed categories and normalizes their base weights. The weighted mean rounds to the nearest integer, with half points rounded up. The report shows up to 200 findings and scores all observations. Truncated GitHub indexes suppress repository-wide absence checks. Compare results with similar scan coverage and scoring versions.
 
 ## Results
 
-The synthetic fixture pair scored **74 → 100**. The labeled fixture run detected all nine expected rule and fixture pairs with zero extra pairs. Guidance retrieval returned the expected top result for all 11 rule queries. All nine fallback recommendations matched their cited passages. These are small, implementation-aligned checks. A live smoke test scanned 10 eligible files from `pypa/sampleproject`, persisted the report, and returned a score of 97. [Evaluation methods and results](docs/EVALUATION.md)
+The paired fixtures scored **74 → 100** for Python and **83 → 100** for Java. The Java score covers repository-level checks. The labeled fixtures and guidance checks can be reproduced locally. These small fixtures were designed alongside the rule catalog. [Evaluation methods and results](docs/EVALUATION.md)
 
 ```sh
 uv run --locked ruff check backend tests evaluation
@@ -61,7 +61,7 @@ npm --prefix frontend run build
 
 ## Scope and deployment
 
-SafeShip analyzes selected public Python repository files. It never runs audited code. Runtime behavior, dependency advisories, private repositories, and deployment health are outside the MVP. The score is an educational estimate based on the observed snapshot. Coverage notes explain which files and checks could contribute.
+SafeShip accepts any public GitHub repository with a readable snapshot. Test, build, and deployment conventions are inferred from filenames and paths. The report shows detected languages, recognized files, and unassessed categories. Source parsing is currently available for Python, and requirements files receive a version-constraint check. Runtime behavior, dependency advisories, private repositories, and deployment health are outside the scan. The auditor never runs repository code.
 
 The Docker image serves the UI and API from one origin. These commands build and start it locally.
 
