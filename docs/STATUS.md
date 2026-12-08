@@ -28,10 +28,14 @@ Added the FastAPI audit and sample-report endpoints, bounded SQLite storage, req
 
 ## Phase 6
 
-Added a non-root Docker image, GitHub Actions checks, and a Railway service definition with a readiness route. The verified local run used the production frontend build and FastAPI. The container build and smoke test are configured for GitHub-hosted CI. Public deployment requires a connected hosting project.
+Added a non-root Docker image, GitHub Actions checks, and a readiness route. GitHub Actions built and smoke-tested the container. The public deployment on Render returned a successful JobImpact-AI report covering 21 of 21 eligible files.
 
 The first CI run built the image. A readiness probe hit a connection reset during container startup. The smoke check now retries transient startup errors within a bounded window.
 
 ## Phase 7
 
 Completed the README, two-minute demo script, architecture diagram, and engineering reflection draft. The README identifies optional credentials and explains how to reproduce evaluation results.
+
+## Repository cleanup
+
+Consolidated deployment and scoring notes into the README. Removed the unused hosting configuration and standalone submission drafts from the current tree. All 27 local tests passed, and relative Markdown links resolved.

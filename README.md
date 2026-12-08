@@ -4,6 +4,8 @@
 
 SafeShip is a production readiness auditor for students building with Python. Paste a public GitHub repository URL to see observable engineering gaps, the evidence behind each deduction, and a prioritized learning roadmap. Built for the ATRISI ML/AI internship builder challenge.
 
+[Try SafeShip on Render](https://safeship.onrender.com/). Choose **Explore sample report** or audit [JobImpact-AI](https://github.com/AnuragDube/JobImpact-AI). A first visit after inactivity may take about a minute. [Render Free limits](https://render.com/docs/free)
+
 ## Run locally
 
 Install Python 3.12 via uv and use Node.js 22.12 or newer.
@@ -27,7 +29,23 @@ Configuration is optional. Copy `.env.example` to `.env` for local overrides. `G
 4. A scikit-learn index fits TF-IDF and a low-dimensional latent semantic representation over curated guidance. It retrieves passages from trusted rule descriptions. Groq selects cited text for up to five prioritized rules. The server verifies each selection against the retrieved passage and uses a deterministic fallback for the rest.
 5. The React and TypeScript dashboard displays scores, findings, and recommendations. SQLite stores recent derived reports.
 
-The project uses FastAPI, HTTPX, Pydantic, scikit-learn, React, Vite, TypeScript, CSS, SQLite, pytest, GitHub Actions, and Docker. [Architecture diagram](docs/ARCHITECTURE.md) · [Scoring methodology](docs/SCORING.md) · [Security model](docs/SECURITY.md)
+The project uses FastAPI, HTTPX, Pydantic, scikit-learn, React, Vite, TypeScript, CSS, SQLite, pytest, GitHub Actions, and Docker. [Architecture diagram](docs/ARCHITECTURE.md) · [Security model](docs/SECURITY.md)
+
+### Readiness scoring
+
+Every category starts at 100. High severity findings deduct 36 points for potential exposure. Medium findings deduct 20 for engineering gaps with meaningful impact. Low findings deduct 9 for narrower maintainability or reproducibility issues. Each rule deducts at most once per file, and each repository-wide rule deducts once. Category scores floor at zero.
+
+| Category | Weight |
+| --- | ---: |
+| Security | 24% |
+| Code quality | 16% |
+| Testing | 18% |
+| Deployment | 14% |
+| Documentation | 9% |
+| Dependencies | 11% |
+| Error handling | 8% |
+
+The weighted mean rounds to the nearest integer, with half points rounded up. The report shows up to 200 evidence rows and scores all observations. Truncated GitHub indexes suppress repository-wide absence checks. Compare results with similar scan coverage.
 
 ## Results
 
@@ -45,6 +63,13 @@ npm --prefix frontend run build
 
 SafeShip analyzes selected public Python repository files. It never runs audited code. Runtime behavior, dependency advisories, private repositories, and deployment health are outside the MVP. The score is an educational estimate based on the observed snapshot. Coverage notes explain which files and checks could contribute.
 
-The Docker image serves the UI and API together. A public deployment needs a Docker-capable hosting account. [Deployment guide](docs/DEPLOYMENT.md) · [Demo script](docs/DEMO.md) · [Roadmap](docs/ROADMAP.md) · [Learning reflection](docs/REFLECTION.md)
+The Docker image serves the UI and API from one origin. These commands build and start it locally.
+
+```sh
+docker build -t safeship .
+docker run --rm -p 127.0.0.1:8000:8000 safeship
+```
+
+On Render, create a **Web Service** from `main`, select **Docker**, choose the **Free** instance type, and set the health check to `/api/health`. Add a read-only `GITHUB_TOKEN` under **Environment** for live audits. Set `GROQ_API_KEY` there to enable optional model-selected guidance. Use one instance with one worker. Render Free clears the SQLite report store when the service restarts or sleeps. [Render web service setup](https://render.com/docs/web-services) · [Roadmap](docs/ROADMAP.md)
 
 AI assisted with implementation, test development, and documentation. The evaluation reports observations from executed checks. The product’s optional inference step selects curated guidance and has no input into scoring.
