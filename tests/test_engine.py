@@ -94,10 +94,19 @@ def test_analysis_can_keep_secrets_out_of_fixed_evidence():
     snapshot = Snapshot(
         "student/project", "main", SHA, 0, {"app.py": content}, ("app.py",), False, 0
     )
-    findings = analyze(snapshot)
+    analysis = analyze(snapshot)
+    findings = analysis.findings
     assert [item.rule_id for item in findings] == ["SEC001", "SEC002"]
     assert "synthetic-canary" not in repr(findings)
-    assert score(findings)["overall"] < 100
+    assert score(analysis)["overall"] < 100
+
+
+def test_truncated_index_with_no_content_has_no_score_or_absence_findings():
+    snapshot = Snapshot("student/partial", "main", SHA, 0, {}, ("src/App.java",), False, 0)
+    analysis = analyze(snapshot)
+    assert analysis.languages == ("Java",)
+    assert analysis.findings == []
+    assert score(analysis)["overall"] is None
 
 
 @pytest.mark.parametrize(

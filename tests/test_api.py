@@ -1,9 +1,10 @@
 from pathlib import Path
 
+import httpx
 from fastapi.testclient import TestClient
 
 from backend.fixtures import demo_snapshot
-from backend.github import AuditError
+from backend.github import AuditError, ingest
 from backend.main import app
 
 
@@ -64,3 +65,45 @@ def test_request_limits_and_github_failure(monkeypatch, tmp_path):
         response = client.post(path, json=payload, headers={"X-Forwarded-For": "192.0.2.8"})
         assert response.status_code == 429
         assert response.headers["retry-after"] == "60"
+
+
+def test_audit_of_java_repository_uses_index_without_reading_non_python_blobs(
+    monkeypatch, tmp_path
+):
+    database_env(monkeypatch, tmp_path)
+    sha = "a" * 40
+    definition = demo_snapshot("java-improved")
+    tree = [
+        {"path": path, "type": "blob", "mode": "100644", "sha": sha, "size": 12}
+        for path in definition.indexed_paths
+    ]
+    root = "/repos/student/java-project"
+    responses = {
+        root: {"private": False, "default_branch": "main"},
+        root + "/commits/HEAD": {"sha": sha, "commit": {"tree": {"sha": sha}}},
+        root + f"/git/trees/{sha}": {"truncated": False, "tree": tree},
+    }
+
+    def github(request):
+        assert request.url.host == "api.github.com"
+        return httpx.Response(200, json=responses[request.url.path])
+
+    async def ingest_fixture(url, token):
+        return await ingest(url, token, transport=httpx.MockTransport(github))
+
+    monkeypatch.setattr("backend.main.ingest", ingest_fixture)
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/audits", json={"url": "https://github.com/student/java-project"}
+        )
+    assert response.status_code == 200
+    report = response.json()
+    assert report["findings"] == []
+    assert report["coverage"]["languages"] == ["Java"]
+    assert report["coverage"]["scanned_files"] == 0
+    assert report["coverage"]["repository_evidence"]["dependencies"]["paths"] == ["pom.xml"]
+    assert report["coverage"]["repository_evidence"]["testing"]["count"] == 1
+    assert report["coverage"]["repository_evidence"]["ci"]["paths"] == [".gitlab-ci.yml"]
+    assert report["score"]["categories"]["quality"]["score"] is None
+    assert report["score"]["categories"]["reliability"]["score"] is None
+    assert report["score"]["overall"] == 100

@@ -26,5 +26,27 @@
       "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\n",
       ".github/workflows/checks.yml": "name: Checks\non: [push]\njobs: {}\n"
     }
+  },
+  "java-flawed": {
+    "repository": "demo/java-flawed",
+    "expected": ["SEC003", "TST001", "DPL001", "DPL002", "DOC001"],
+    "files": {
+      "pom.xml": "<project/>",
+      "src/main/java/example/App.java": "package example; class App {}",
+      ".env.local": "DEMO_SETTING=example"
+    }
+  },
+  "java-improved": {
+    "repository": "demo/java-improved",
+    "expected": [],
+    "files": {
+      "pom.xml": "<project/>",
+      "src/main/java/example/App.java": "package example; class App {}",
+      "src/test/java/example/AppTest.java": "package example; class AppTest {}",
+      "README.md": "# Java demo",
+      "Dockerfile": "FROM eclipse-temurin:21-jre",
+      ".gitlab-ci.yml": "stages: [test]",
+      ".env.example": "DEMO_SETTING="
+    }
   }
 }

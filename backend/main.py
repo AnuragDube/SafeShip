@@ -117,7 +117,8 @@ async def audit_error(request: Request, exc: AuditError):
 
 
 async def create_report(snapshot: Snapshot, index: GuidanceIndex, *, example: bool = False) -> dict:
-    findings = await asyncio.to_thread(analyze, snapshot)
+    analysis = await asyncio.to_thread(analyze, snapshot)
+    findings = analysis.findings
     roadmap = await recommend(
         findings,
         index,
@@ -129,8 +130,6 @@ async def create_report(snapshot: Snapshot, index: GuidanceIndex, *, example: bo
         clean = asdict(item)
         clean["path"] = CREDENTIAL.sub("[redacted]", item.path)
         published_findings.append(clean)
-    python_files = sum(path.endswith(".py") for path in snapshot.files)
-    unparsed = sum(item.rule_id == "QLT002" for item in findings)
     return {
         "id": str(uuid4()),
         "example": example,
@@ -141,14 +140,23 @@ async def create_report(snapshot: Snapshot, index: GuidanceIndex, *, example: bo
             "stars": snapshot.stars,
         },
         "coverage": {
-            "eligible_files": len(snapshot.indexed_paths),
+            "recognized_paths": len(snapshot.indexed_paths),
+            "eligible_files": len(snapshot.files) + snapshot.skipped_files,
             "scanned_files": len(snapshot.files),
             "skipped_files": snapshot.skipped_files,
-            "python_files": python_files,
-            "parsed_python_files": python_files - unparsed,
+            "python_files": analysis.python_files,
+            "parsed_python_files": analysis.parsed_python_files,
             "tree_complete": snapshot.tree_complete,
+            "languages": analysis.languages,
+            "repository_evidence": {
+                kind: {
+                    "count": len(paths),
+                    "paths": [CREDENTIAL.sub("[redacted]", path) for path in paths[:5]],
+                }
+                for kind, paths in analysis.evidence.items()
+            },
         },
-        "score": score(findings),
+        "score": score(analysis),
         "finding_count": len(findings),
         "findings": published_findings,
         "roadmap": roadmap,

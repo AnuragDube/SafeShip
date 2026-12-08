@@ -23,16 +23,17 @@ async def main():
         expected = set(definition["expected"])
         for _ in range(TRIALS):
             started = time.perf_counter()
-            findings = analyze(snapshot)
-            assessment = score(findings)
-            roadmap = await recommend(findings, index)
+            analysis = analyze(snapshot)
+            assessment = score(analysis)
+            roadmap = await recommend(analysis.findings, index)
             timings.append((time.perf_counter() - started) * 1000)
-        predicted = {finding.rule_id for finding in findings}
+        predicted = {finding.rule_id for finding in analysis.findings}
         tp += len(expected & predicted)
         fp += len(predicted - expected)
         fn += len(expected - predicted)
         cases[name] = {
             "score": assessment["overall"],
+            "assessed_categories": sorted(analysis.assessed),
             "expected_rules": sorted(expected),
             "unexpected_rules": sorted(predicted - expected),
             "missed_rules": sorted(expected - predicted),

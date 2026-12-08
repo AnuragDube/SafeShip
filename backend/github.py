@@ -6,9 +6,10 @@ import binascii
 import json
 import re
 from dataclasses import dataclass
-from pathlib import PurePosixPath
 
 import httpx
+
+from backend.repository import classify_path, content_candidate, safe_path
 
 API = "https://api.github.com"
 MAX_FILES = 32
@@ -21,25 +22,6 @@ REPO_URL = re.compile(
     r"https://github\.com/([a-zA-Z0-9][a-zA-Z0-9-]{0,38})/"
     r"([a-zA-Z0-9_.-]{1,100}?)(?:\.git)?/?"
 )
-EXCLUDED = {".venv", "venv", "vendor", "node_modules", "site-packages", "__pycache__"}
-MANIFESTS = {
-    "pyproject.toml",
-    "pipfile",
-    "pipfile.lock",
-    "poetry.lock",
-    "uv.lock",
-    "setup.py",
-    "setup.cfg",
-}
-DEPLOYMENT = {
-    "dockerfile",
-    "procfile",
-    "railway.json",
-    "railway.toml",
-    "render.yaml",
-    "compose.yaml",
-    "docker-compose.yml",
-}
 
 
 class AuditError(Exception):
@@ -71,33 +53,6 @@ def parse_url(url: str) -> tuple[str, str]:
             "invalid_url", "Enter a repository URL like https://github.com/owner/repo.", 422
         )
     return match[1], match[2]
-
-
-def is_manifest(path: str) -> bool:
-    name = PurePosixPath(path).name.lower()
-    return name in MANIFESTS or (name.startswith("requirements") and name.endswith(".txt"))
-
-
-def priority(path: str) -> int | None:
-    parts = path.split("/")
-    if any(
-        part in {"", ".", ".."}
-        or "\\" in part
-        or part.lower() in EXCLUDED
-        or any(not char.isprintable() for char in part)
-        for part in parts
-    ):
-        return None
-    name = parts[-1].lower()
-    if len(parts) == 1 and (is_manifest(path) or name.startswith("readme") or name in DEPLOYMENT):
-        return 0
-    if path.startswith(".github/workflows/") and name.endswith((".yaml", ".yml")):
-        return 0
-    if name.endswith(".py"):
-        return 1
-    if name in DEPLOYMENT or is_manifest(path) or name in {".env.example", ".gitignore"}:
-        return 2
-    return None
 
 
 def require_sha(value: object) -> str:
@@ -151,27 +106,23 @@ async def scan(client: httpx.AsyncClient, owner: str, repo: str) -> Snapshot:
     tree_id = require_sha(head["commit"]["tree"]["sha"])
     listing = await get_json(client, root + f"/git/trees/{tree_id}?recursive=1", MAX_TREE_RESPONSE)
     candidates = []
+    indexed = []
     for entry in listing["tree"]:
         if entry.get("type") != "blob" or entry.get("mode") not in {"100644", "100755"}:
             continue
         path = entry["path"]
-        rank = priority(path)
-        if rank is not None:
-            candidates.append((rank, path, entry))
-    candidates.sort(key=lambda candidate: (candidate[0], candidate[1].count("/"), candidate[1]))
-    indexed = tuple(path for _, path, _ in candidates)
-    if not any(path.endswith(".py") for path in indexed):
-        if listing.get("truncated"):
-            raise AuditError(
-                "repository_too_large", "A truncated index did not establish Python coverage.", 413
-            )
-        raise AuditError(
-            "unsupported_repository", "The repository has no eligible Python source files.", 422
-        )
+        if not safe_path(path):
+            continue
+        language, evidence = classify_path(path)
+        if language or evidence:
+            indexed.append(path)
+        if content_candidate(path):
+            candidates.append((path, entry))
+    candidates.sort(key=lambda candidate: (candidate[0].count("/"), candidate[0]))
 
     selected = []
     total = 0
-    for _, path, entry in candidates:
+    for path, entry in candidates:
         size = entry.get("size")
         if not isinstance(size, int) or not 0 <= size <= MAX_FILE_BYTES:
             continue
@@ -197,19 +148,15 @@ async def scan(client: httpx.AsyncClient, owner: str, repo: str) -> Snapshot:
         async with asyncio.TaskGroup() as group:
             tasks = [group.create_task(read_blob(*row)) for row in selected[offset : offset + 4]]
         files.update(task.result() for task in tasks if task.result() is not None)
-    if not any(path.endswith(".py") for path in files):
-        raise AuditError(
-            "insufficient_coverage", "Scan limits prevented reading any Python files.", 422
-        )
     return Snapshot(
         f"{owner}/{repo}",
         meta["default_branch"],
         commit,
         meta.get("stargazers_count", 0),
         files,
-        indexed,
+        tuple(sorted(indexed)),
         listing.get("truncated") is False,
-        len(indexed) - len(files),
+        len(candidates) - len(files),
     )
 
 

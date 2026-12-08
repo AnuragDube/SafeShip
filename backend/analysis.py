@@ -5,7 +5,8 @@ import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from backend.github import DEPLOYMENT, Snapshot, is_manifest
+from backend.github import Snapshot
+from backend.repository import MANIFEST_LANGUAGES, classify_path, is_requirements
 
 WEIGHTS = {
     "security": 24,
@@ -49,6 +50,15 @@ RULES = {
         "If the production process uses this setting, debug behavior can expose internal diagnostics.",
         "api",
     ),
+    "SEC003": Rule(
+        "security",
+        "medium",
+        "Tracked environment file",
+        "The repository index contains an environment file outside recognized template conventions.",
+        "Review for secret API keys, tokens, or passwords. Rotate exposed credentials and keep secrets in the deployment secret store.",
+        "Environment files often hold deployment settings. A tracked path warrants a review for secrets.",
+        "secrets",
+    ),
     "QLT001": Rule(
         "quality",
         "low",
@@ -71,7 +81,7 @@ RULES = {
         "testing",
         "medium",
         "No conventional test path",
-        "The repository index contains no conventional Python test path.",
+        "The repository index contains no recognized test file or source file under a test directory.",
         "Add automated tests and run them in CI.",
         "The scan found no tests in conventional locations to review for regression coverage.",
         "testing",
@@ -80,7 +90,7 @@ RULES = {
         "deployment",
         "medium",
         "No recognized deployment file",
-        "The repository root has no recognized deployment file.",
+        "The repository index has no recognized deployment file.",
         "Add a versioned runtime definition with a clear start command.",
         "Without a recognizable runtime definition, readers have fewer clues about how to reproduce a release.",
         "docker",
@@ -88,10 +98,10 @@ RULES = {
     "DPL002": Rule(
         "deployment",
         "low",
-        "No GitHub Actions workflow",
-        "The repository index has no YAML workflow in .github/workflows/.",
+        "No recognized CI configuration",
+        "The repository index contains no recognized automation workflow or CI configuration.",
         "Run tests and a build on pull requests.",
-        "The scan found no GitHub Actions definition for repeatable checks on this platform.",
+        "The scan found no versioned configuration for repeatable checks.",
         "ci",
     ),
     "DOC001": Rule(
@@ -107,7 +117,7 @@ RULES = {
         "dependencies",
         "medium",
         "No recognized dependency manifest",
-        "The index has no recognized Python dependency manifest.",
+        "The index has no dependency or build manifest among the checked ecosystem conventions.",
         "Declare direct dependencies and commit a reproducible resolution.",
         "A manifest makes it possible to review direct dependencies and reproduce installation.",
         "dependencies",
@@ -148,6 +158,16 @@ class Finding:
     evidence: str
     explanation: str
     remediation: str
+
+
+@dataclass(frozen=True)
+class Analysis:
+    findings: list[Finding]
+    assessed: set[str]
+    evidence: dict[str, list[str]]
+    languages: tuple[str, ...]
+    python_files: int
+    parsed_python_files: int
 
 
 def finding(rule_id: str, path: str = ".", line: int | None = None) -> Finding:
@@ -219,49 +239,83 @@ def python_findings(path: str, source: str) -> list[Finding]:
     return found
 
 
-def analyze(snapshot: Snapshot) -> list[Finding]:
+def analyze(snapshot: Snapshot) -> Analysis:
+    evidence = {
+        kind: []
+        for kind in ("documentation", "testing", "dependencies", "deployment", "ci", "environment")
+    }
+    languages = set()
+    for path in snapshot.indexed_paths:
+        language, kinds = classify_path(path)
+        if language:
+            languages.add(language)
+        for kind in kinds:
+            evidence[kind].append(path)
+
     found = []
+    python_files = 0
     for path, source in snapshot.files.items():
         name = PurePosixPath(path).name.lower()
-        if path.endswith(".py"):
+        if name.endswith(".py"):
+            python_files += 1
             found.extend(python_findings(path, source))
-        if name.startswith("requirements") and name.endswith(".txt"):
+        if is_requirements(name):
             for line, entry in enumerate(source.splitlines(), 1):
                 if BARE_REQUIREMENT.fullmatch(entry):
                     found.append(finding("DEP002", path, line))
 
-    if snapshot.tree_complete:
-        paths = tuple(path.lower() for path in snapshot.indexed_paths)
-        roots = {path for path in paths if "/" not in path}
-        checks = {
-            "TST001": any(
-                re.search(r"(?:^|/)(?:test_[^/]+|[^/]+_test)\.py$", path)
-                or ("tests" in path.split("/") and path.endswith(".py"))
-                for path in paths
-            ),
-            "DPL001": bool(roots & DEPLOYMENT),
-            "DPL002": any(path.startswith(".github/workflows/") for path in paths),
-            "DOC001": any(path.startswith("readme") for path in roots),
-            "DEP001": any(is_manifest(path) for path in paths),
-        }
-        found.extend(finding(rule_id) for rule_id, observed in checks.items() if not observed)
+    parsed_python = python_files - sum(item.rule_id == "QLT002" for item in found)
+    assessed = set()
+    if python_files:
+        assessed.add("quality")
+    if parsed_python:
+        assessed.update(("security", "reliability"))
 
-    return sorted(
-        set(found),
-        key=lambda item: (-PENALTIES[item.severity], item.rule_id, item.path, item.line or 0),
+    found.extend(finding("SEC003", path) for path in evidence["environment"])
+    if snapshot.tree_complete:
+        assessed.update(("security", "documentation"))
+        checks = {"documentation": "DOC001"}
+        if languages or evidence["dependencies"]:
+            checks.update({"testing": "TST001", "deployment": "DPL001", "ci": "DPL002"})
+        if languages & MANIFEST_LANGUAGES:
+            checks["dependencies"] = "DEP001"
+        found.extend(finding(rule_id) for kind, rule_id in checks.items() if not evidence[kind])
+        assessed.update(RULES[rule_id].category for rule_id in checks.values())
+        assessed.update(
+            kind for kind in ("dependencies", "testing", "deployment") if evidence[kind]
+        )
+        if evidence["ci"]:
+            assessed.add("deployment")
+
+    assessed.update(item.category for item in found)
+    return Analysis(
+        sorted(
+            set(found),
+            key=lambda item: (-PENALTIES[item.severity], item.rule_id, item.path, item.line or 0),
+        ),
+        assessed,
+        evidence,
+        tuple(sorted(languages)),
+        python_files,
+        parsed_python,
     )
 
 
-def score(findings: list[Finding]) -> dict:
+def score(analysis: Analysis) -> dict:
+    distinct = {(item.rule_id, item.path) for item in analysis.findings}
+    deductions = {category: 0 for category in WEIGHTS}
+    for rule_id, _ in distinct:
+        rule = RULES[rule_id]
+        deductions[rule.category] += PENALTIES[rule.severity]
+
     categories = {}
+    weighted = total_weight = 0
     for category, weight in WEIGHTS.items():
-        seen = set()
-        deductions = 0
-        for item in findings:
-            key = (item.rule_id, item.path)
-            if item.category == category and key not in seen:
-                seen.add(key)
-                deductions += PENALTIES[item.severity]
-        categories[category] = {"score": max(0, 100 - deductions), "weight": weight}
-    weighted = sum(item["score"] * item["weight"] for item in categories.values())
-    return {"overall": (weighted + 50) // 100, "categories": categories, "version": 1}
+        value = None
+        if category in analysis.assessed:
+            value = max(0, 100 - deductions[category])
+            weighted += value * weight
+            total_weight += weight
+        categories[category] = {"score": value, "weight": weight}
+    overall = (weighted + total_weight // 2) // total_weight if total_weight else None
+    return {"overall": overall, "categories": categories, "version": 2}
